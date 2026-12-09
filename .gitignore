@@ -1,0 +1,21 @@
+# Python & Notebooks
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.idea/
+.vscode/
+
+# Large Data Files (keep folders via .gitkeep, ignore data)
+data/raw/*
+!data/raw/.gitkeep
+data/cleaned/*
+!data/cleaned/.gitkeep
+data/benchmarks/*
+!data/benchmarks/.gitkeep
+*.parquet
+
+# Spark / Hadoop temp files
+spark-warehouse/
+metastore_db/
+derby.log

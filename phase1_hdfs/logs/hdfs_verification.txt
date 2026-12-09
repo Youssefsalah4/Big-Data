@@ -1,0 +1,62 @@
+============================================================
+HDFS VERIFICATION LOG — Wed Dec  9 09:09:10 PM UTC 2026
+============================================================
+
+--- 1. Directory Structure (hdfs dfs -ls -h -R /bda-montgomery-911) ---
+drwxr-xr-x   - root supergroup          0 2026-12-09 21:09 /bda-montgomery-911/benchmarks
+drwxr-xr-x   - root supergroup          0 2026-12-09 21:08 /bda-montgomery-911/cleaned
+drwxr-xr-x   - root supergroup          0 2026-12-09 21:09 /bda-montgomery-911/mr_output
+drwxr-xr-x   - root supergroup          0 2026-12-09 21:09 /bda-montgomery-911/raw
+-rw-r--r--   1 root supergroup    117.3 M 2026-12-09 21:09 /bda-montgomery-911/raw/911.csv
+
+--- 2. Disk Usage (hdfs dfs -du -h /bda-montgomery-911) ---
+0        0        /bda-montgomery-911/benchmarks
+0        0        /bda-montgomery-911/cleaned
+0        0        /bda-montgomery-911/mr_output
+117.3 M  117.3 M  /bda-montgomery-911/raw
+
+--- 3. Block & Replication Check (hdfs fsck) ---
+FSCK started by root (auth:SIMPLE) from /127.0.0.1 for path /bda-montgomery-911/raw/911.csv at Wed Dec 09 21:09:18 UTC 2026
+
+/bda-montgomery-911/raw/911.csv 123024590 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1733790924-172.28.0.12-1796850513308:blk_1073741825_1001 len=123024590 Live_repl=1  [DatanodeInfoWithStorage[127.0.0.1:9866,DS-2b2a5e49-1006-4c45-ac35-a54e5847ac01,DISK]]
+
+
+Status: HEALTHY
+ Number of data-nodes:	1
+ Number of racks:		1
+ Total dirs:			0
+ Total symlinks:		0
+
+Replicated Blocks:
+ Total size:	123024590 B
+ Total files:	1
+ Total blocks (validated):	1 (avg. block size 123024590 B)
+ Minimally replicated blocks:	1 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	0 (0.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+ Default replication factor:	1
+ Average block replication:	1.0
+ Missing blocks:		0
+ Corrupt blocks:		0
+ Missing replicas:		0 (0.0 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Wed Dec 09 21:09:18 UTC 2026 in 26 milliseconds
+
+
+The filesystem under path '/bda-montgomery-911/raw/911.csv' is HEALTHY
