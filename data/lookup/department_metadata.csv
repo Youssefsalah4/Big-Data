@@ -1,0 +1,4 @@
+department,department_full_name,target_sla_min,priority_tier
+EMS,Emergency Medical Services,8.0,Critical
+FIRE,Fire & Rescue Operations,6.5,Critical
+TRAFFIC,Traffic & Roadway Incident,12.0,Standard
