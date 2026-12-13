@@ -1,105 +1,121 @@
-# Big Data Analytics Final Project — Montgomery County 911 Emergency Calls
+# Distributed Analytics of Montgomery County 911 Emergency Calls
 
-An end-to-end distributed Big Data Analytics pipeline analyzing **663,522 emergency 911 dispatch records** from Montgomery County, Pennsylvania (2015–2020) using **HDFS, Apache Hadoop Streaming (MapReduce), PySpark (RDDs, DataFrames, Spark SQL), and PySpark MLlib**.
+An end-to-end Big Data Analytics pipeline built with **Apache Hadoop (HDFS & Hadoop Streaming MapReduce)**, **PySpark (DataFrames, RDDs, Spark SQL, MLlib)**, and **Python** over **663,522** geo-tagged 911 emergency call records from Montgomery County, Pennsylvania (2015–2020).
 
----
-
-## Dataset & Verified Pipeline Stats
-- **Dataset Name:** Emergency - 911 Calls (Montgomery County, PA)
-- **Source:** [Kaggle — mchirico/montcoalert](https://www.google.com/search?q=https%3A%2F%2Fwww.kaggle.com%2Fdatasets%2Fmchirico%2Fmontcoalert)
-- **Raw Scale:** `663,522` records | `9` columns | `117.3 MB` (`123,024,590 bytes`)
-- **HDFS Verification:** Stored at `/bda-montgomery-911/raw/911.csv` (`1` validated 128 MB block, `replication=1`, status: `HEALTHY`)
-- **Cleaned Scale (Phase 2A):** `662,712` records (`240` exact duplicates removed, `570` out-of-state GPS outliers removed, `80,199` missing ZIPs & `293` missing townships imputed as `UNKNOWN`)
-- **Standardized Benchmark Slices:** `10%` (`66,462`), `25%` (`166,079`), `50%` (`332,312`), `100%` (`662,712`)
+- **Course:** Big Data Analytics
+- **Instructor:** أحمد محمد مصطفى عباسي
+- **Dataset:** [Emergency - 911 Calls (Montgomery County, PA) — Kaggle (`mchirico/montcoalert`)](https://www.kaggle.com/datasets/mchirico/montcoalert)
+- **Final Report:** [`report/BDA_Final_Project_Report.pdf`](report/BDA_Final_Project_Report.pdf)
 
 ---
 
-## Project Progress
-| Phase | Deliverable | Owner | Status |
-| :--- | :--- | :--- | :--- |
-| **Phase 1** | Problem Definition, Five Vs, HDFS Setup & Verification Logs | M1 | Completed |
-| **Phase 2A** | PySpark Data Cleaning, Feature Engineering & Benchmark Exports | M1 / M2 | Completed |
-| **Phase 2B** | Spark SQL EDA (Joins, Aggregations, Stats) & Python Visualizations | M3 | Completed |
-| **Phase 3A** | Hadoop Streaming MapReduce (`mapper.py`, `combiner.py`, `reducer.py`) | M4 | Completed |
-| **Phase 3B** | 4-Way Performance Comparison (Pandas, MapReduce, RDD, DataFrame) | M5 | In Progress |
-| **Phase 4** | Advanced Analytics — PySpark MLlib Classification Pipeline | M6 | In Progress |
-| **Report** | Insights, Recommendations & 10–14 Page Final PDF | M7 | In Progress |
+## Team Members
+
+| # | Team Member | Student ID | Primary Role |
+|---|---|---|---|
+| **M1** | يوسف صلاح الدين عبد الستار | `2401246332` | Lead, HDFS & Cleaning |
+| **M2** | أحمد سعيد عمر البكري | `2401244870` | Spark SQL EDA Analyst |
+| **M3** | أحمد حسن يسري ياسر | `2401247411` | Visualizations & Storytelling |
+| **M4** | أحمد عادل عبد الرؤوف عبد السميع | `2401245362` | Hadoop Streaming MapReduce |
+| **M5** | احمد محمد علي | `2401241317` | 4-Way Performance Benchmark |
+| **M6** | أحمد صبحي عبد الفتاح | `2401245110` | Spark MLlib Classification |
+| **M7** | أحمد عبد الندير أحمد علي | `2401246803` | Insights & Report Lead |
+
+---
+
+## Project Architecture & Key Results
+
+### Phase 1 — HDFS Ingestion & Storage Verification (`phase1_hdfs/`)
+- Deployed a single-node pseudo-distributed **Apache Hadoop 3.3.6 (Java 11)** HDFS cluster on Google Colab.
+- Ingested raw `911.csv` (**117.3 MB** / `123,024,590` bytes) into `/bda-montgomery-911/raw/911.csv`.
+- Verified via `hdfs fsck`: **`HEALTHY`** status, **1 block** (`blk_1073741825_1001`) under 128 MB block size, replication factor 1, 0 missing/corrupt blocks.
+
+### Phase 2A — PySpark Cleaning & Feature Engineering (`phase2_processing_eda/01_cleaning_preprocessing.ipynb`)
+- **663,522** raw rows → **662,712** clean rows × 18 engineered columns exported to Snappy-compressed Parquet.
+- Removed **240** exact duplicates (after dropping dummy column `e`) and **570** out-of-bounds GPS outliers (outside SE Pennsylvania).
+- Imputed **80,199** missing ZIP codes and **293** missing townships as `UNKNOWN` to preserve valid call volume.
+- Generated 4 standardized benchmark CSV slices (`10%`, `25%`, `50%`, `100%`, `seed=42`) and `department_metadata.csv`.
+
+### Phase 2B — Spark SQL EDA & Visualizations (`phase2_processing_eda/`)
+- **Department Mix (SQL JOIN with `department_metadata.csv`):**
+  - **EMS:** `332,482` calls (`50.17%`) | **TRAFFIC:** `229,722` (`34.66%`) | **FIRE:** `100,508` (`15.17%`)
+- **Daily Volume (1,694 days):** Mean `391.2` calls/day, Median `389`, Max `2,187` on `2018-03-02` (Winter Storm Riley).
+- **Top Hotspots:** Townships led by Lower Merion (`55,463`, Traffic-led) and Abington (`39,927`, EMS-led); ZIP codes led by `19401` (`45,583`) and `19464` (`43,900`), with EMS leading all top 15 ZIP codes.
+- **Top Drivers:** Vehicle Accident (`64.5%` of Traffic), Fire Alarm (`38.1%` of Fire), and Fall Victim / Respiratory / Cardiac Emergencies (`30.4%` combined of EMS).
+
+### Phase 3 — 4-Way Performance & Scalability Benchmark (`phase3_mapreduce_benchmark/`)
+Executed the exact same `(twp, department)` aggregation (`COUNT(*)`, `SUM(hour)`, `AVG(hour)`, sorted by `total_calls DESC`) across all 4 engines and 4 slices (`max_avg_hour_diff = 0.0` across Pandas, RDD, and DataFrame/SQL):
+
+| Processing Engine | 10% (66.5K) | 25% (166.1K) | 50% (332.3K) | 100% (662.7K) |
+|---|---:|---:|---:|---:|
+| **Pandas (Single-Machine)** | `0.573 s` | `0.924 s` | `1.836 s` | `3.789 s` |
+| **Hadoop Streaming MapReduce (HDFS)** | `10.370 s` | `10.371 s` | `11.422 s` | `11.817 s` |
+| **PySpark RDD** | `10.230 s` | `1.450 s` | `1.946 s` | `3.638 s` |
+| **PySpark DataFrame / Spark SQL** | `14.461 s` | `2.199 s` | `2.761 s` | `3.660 s` |
+
+### Phase 4 — Spark MLlib Classification (`phase4_advanced_analytics/04_mllib_classification.ipynb`)
+Predicted `department` (`EMS` / `TRAFFIC` / `FIRE`) using 8 non-leaky spatiotemporal features (`lat, lng, hour, day_of_week, month, is_weekend, twp, zip`) encoded into **257 features** via a Spark MLlib `Pipeline` (`529,993` train / `132,719` test rows, `seed=42`):
+
+| Model | Accuracy | Weighted F1 | Weighted Precision | Weighted Recall | Train Time (s) |
+|---|---:|---:|---:|---:|---:|
+| Majority-Class Baseline (EMS) | `0.5017` | `0.3352` | `0.2517` | `0.5017` | — |
+| **Decision Tree (Best Overall)** | **`0.5572`** | **`0.5015`** | `0.5645` | **`0.5572`** | `140.55 s` |
+| Logistic Regression | `0.5431` | `0.4779` | `0.5544` | `0.5431` | `22.36 s` |
+| Random Forest (25 trees) | `0.5339` | `0.4233` | **`0.6187`** | `0.5339` | `249.52 s` |
 
 ---
 
 ## Repository Structure
+
 ```text
 big-data/
-├── README.md                                  # Project overview, setup & team workflow
-├── requirements.txt                           # Python dependencies
-├── .gitignore                                 # Excludes raw/cleaned data & local environments
+├── README.md
+├── requirements.txt
+├── .gitignore
 ├── data/
 │   └── lookup/
-│       └── department_metadata.csv            # Reference table for Phase 2B Spark SQL JOIN
+│       └── department_metadata.csv
 ├── phase1_hdfs/
-│   ├── 00_hdfs_setup_colab.ipynb              # Executed Colab notebook spinning up HDFS
-│   ├── hdfs_setup.sh                          # Standalone HDFS ingestion script
-│   ├── phase1_draft.md                        # Phase 1 write-up (Problem, 5 Questions, 5 Vs, HDFS)
+│   ├── 00_hdfs_setup_colab.ipynb
+│   ├── hdfs_setup.sh
 │   └── logs/
-│       └── hdfs_verification.txt              # Verified hdfs dfs -ls, -du, and fsck logs
+│       └── hdfs_verification.txt
 ├── phase2_processing_eda/
-│   ├── 01_cleaning_preprocessing.ipynb        # Executed PySpark cleaning & feature engineering
-│   └── 02_eda_spark_sql.ipynb                 # [M3] Spark SQL EDA & visualizations
+│   ├── 01_cleaning_preprocessing.ipynb
+│   ├── 02_eda_spark_sql.ipynb
+│   ├── 02b_visualizations.ipynb
+│   └── fig1..fig6_*.png
 ├── phase3_mapreduce_benchmark/
-│   ├── mapreduce/
-│   │   ├── mapper.py                          # [M4] Hadoop Streaming Mapper
-│   │   ├── combiner.py                        # [M4] Hadoop Streaming Combiner
-│   │   ├── reducer.py                         # [M4] Hadoop Streaming Reducer
-│   │   └── run_hadoop_streaming.sh            # [M4] HDFS MapReduce execution script
-│   ├── 03_benchmark_comparison.ipynb          # [M5] 4-way scalability & correctness benchmark
-│   └── logs/                                  # [M4/M5] Raw terminal logs & timing CSVs
+│   ├── 03a_hadoop_mapreduce.ipynb
+│   ├── 03_benchmark_comparison.ipynb
+│   └── mapreduce/
+│       ├── mapper.py
+│       ├── combiner.py
+│       ├── reducer.py
+│       └── run_hadoop_streaming.sh
 ├── phase4_advanced_analytics/
-│   └── 04_mllib_classification.ipynb          # [M6] PySpark MLlib models & evaluation
-├── figures/                                   # [M3/M5/M6] Exported PNG charts for report
+│   └── 04_mllib_classification.ipynb
+├── figures/
+│   └── m6_mllib_*.png
 └── report/
-    └── BDA_Final_Project_Report.pdf           # [M7] Final 10–14 page PDF report
+    └── BDA_Final_Project_Report.pdf
 ```
 
 ---
 
-## Team Workflow (Google Colab + Google Drive + GitHub)
-1. **Shared Data Folder:** Open the shared Google Drive folder `BDA_Montgomery_Data` and click **Add shortcut to Drive** inside your `My Drive` so Colab can read `/content/drive/MyDrive/BDA_Montgomery_Data/` directly:
-   - `cleaned/911_cleaned.parquet` — Use this for **Phase 2B (M3)** and **Phase 4 (M6)**.
-   - `benchmarks/911_bench_{10pct,25pct,50pct,100pct}.csv` — Use these for **Phase 3 (M4 & M5)**.
-   - `lookup/department_metadata.csv` — Use this for the **Spark SQL JOIN (M3)**.
-2. **Notebook Rules (Required by Rubric):**
-   - Always run **Restart & Run All** before downloading your `.ipynb` so all cell outputs are preserved.
-   - Always end every PySpark notebook with `spark.stop()`.
-   - Download your finished `.ipynb` from Colab, drop it into your assigned folder in your local repo clone, and push via Git.
+## Reproduction Instructions
 
----
+1. **Install Python dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+2. **Dataset & Google Drive Setup (Google Colab):**
+   - Download `911.csv` from [Kaggle (`mchirico/montcoalert`)](https://www.kaggle.com/datasets/mchirico/montcoalert) or mount the shared `BDA_Montgomery_Data` folder at `/content/drive/MyDrive/BDA_Montgomery_Data`.
+3. **Run Notebooks in Order:**
+   - **Phase 1:** `phase1_hdfs/00_hdfs_setup_colab.ipynb` (sets up Hadoop 3.3.6 HDFS and ingests `911.csv`).
+   - **Phase 2A:** `phase2_processing_eda/01_cleaning_preprocessing.ipynb` (outputs `911_cleaned.parquet` and 4 benchmark CSV slices).
+   - **Phase 2B:** `phase2_processing_eda/02_eda_spark_sql.ipynb` and `02b_visualizations.ipynb`.
+   - **Phase 3:** `phase3_mapreduce_benchmark/03a_hadoop_mapreduce.ipynb` (or `bash phase3_mapreduce_benchmark/mapreduce/run_hadoop_streaming.sh`) and `03_benchmark_comparison.ipynb`.
+   - **Phase 4:** `phase4_advanced_analytics/04_mllib_classification.ipynb`.
 
-## Locked Phase 3 Benchmark Specification (M4 & M5)
-All four engines (**Pandas**, **Hadoop Streaming MapReduce**, **PySpark RDDs**, and **PySpark DataFrames / Spark SQL**) must execute the **exact same analytical task** across the 4 standardized CSV slices (`10%`, `25%`, `50%`, `100%`):
-- **Task:** Group by `(twp, department)` and compute:
-  1. `total_calls` (`COUNT`)
-  2. `sum_hour` (`SUM` of `hour`)
-  3. `avg_hour` (`AVG` of `hour`)
-- **Sorting:** Sort descending by `total_calls`.
-- **Combiner Rule (M4):** Emit `(hour, 1)` from `mapper.py`, sum both in `combiner.py`, and compute `sum_hour / total_calls` only in `reducer.py`.
-
----
-
-## Local Setup & Execution Order
-```bash
-# 1. Clone the repository
-git clone https://github.com/youssefsalah4/big-data.git
-cd big-data
-
-# 2. Install Python dependencies (if running locally)
-python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# Linux / macOS:      source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-1. **Phase 1 (HDFS):** Run `phase1_hdfs/00_hdfs_setup_colab.ipynb` (or `bash phase1_hdfs/hdfs_setup.sh` on a local Hadoop node).
-2. **Phase 2A (Cleaning):** Run `phase2_processing_eda/01_cleaning_preprocessing.ipynb`.
-3. **Phase 2B (EDA):** Run `phase2_processing_eda/02_eda_spark_sql.ipynb`.
-4. **Phase 3 (MapReduce & Benchmark):** Run `phase3_mapreduce_benchmark/mapreduce/run_hadoop_streaming.sh`, followed by `phase3_mapreduce_benchmark/03_benchmark_comparison.ipynb`.
-5. **Phase 4 (MLlib):** Run `phase4_advanced_analytics/04_mllib_classification.ipynb`.
+> **Note:** Raw CSV/Parquet files are excluded from Git via `.gitignore`. All executed notebooks retain their full cell outputs and terminate cleanly with `spark.stop()`.
