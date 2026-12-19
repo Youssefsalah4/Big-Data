@@ -7,21 +7,6 @@ An end-to-end Big Data Analytics pipeline built with **Apache Hadoop (HDFS & Had
 - **Dataset:** [Emergency - 911 Calls (Montgomery County, PA) — Kaggle (`mchirico/montcoalert`)](https://www.kaggle.com/datasets/mchirico/montcoalert)
 - **Final Report:** [`report/BDA_Final_Project_Report.pdf`](report/BDA_Final_Project_Report.pdf)
 
----
-
-## Team Members
-
-| # | Team Member | Student ID | Primary Role |
-|---|---|---|---|
-| **M1** | يوسف صلاح الدين عبد الستار | `2401246332` | Lead, HDFS & Cleaning |
-| **M2** | أحمد سعيد عمر البكري | `2401244870` | Spark SQL EDA Analyst |
-| **M3** | أحمد حسن يسري ياسر | `2401247411` | Visualizations & Storytelling |
-| **M4** | أحمد عادل عبد الرؤوف عبد السميع | `2401245362` | Hadoop Streaming MapReduce |
-| **M5** | احمد محمد علي | `2401241317` | 4-Way Performance Benchmark |
-| **M6** | أحمد صبحي عبد الفتاح | `2401245110` | Spark MLlib Classification |
-| **M7** | أحمد عبد الندير أحمد علي | `2401246803` | Insights & Report Lead |
-
----
 
 ## Project Architecture & Key Results
 
